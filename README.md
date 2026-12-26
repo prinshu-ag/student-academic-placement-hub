@@ -21,9 +21,8 @@ npm run dev
 👉 **Open in Browser:** **`http://localhost:5173`**
 
 ### 🔑 Demo Login Accounts:
-* **👨‍🎓 Student Portal:** `priyanshu.it@college.edu` / `StudentPassword123`
-* **🛡️ TPO Admin Portal:** `admin@college.edu` / `AdminPassword123`
-*(Or use the One-Click "Fill Student" / "Fill Admin" buttons on the login screen).*
+* **👨‍🎓 Student Portal:** `priyanshu.it@college.edu` / your registered password
+* **🛡️ TPO Admin Portal:** `admin@college.edu` / your configured administrator password
 
 For the dedicated quick execution guide, see **[HOW_TO_RUN.md](file:///c:/Users/91894/OneDrive/Documents/Student%20Academic%20&%20Placement%20Hub/HOW_TO_RUN.md)**.
 For oral college viva questions & answers, see **[VIVA_PREPARATION.md](file:///c:/Users/91894/OneDrive/Documents/Student%20Academic%20&%20Placement%20Hub/VIVA_PREPARATION.md)**.
@@ -182,7 +181,7 @@ Follow these exact steps to configure your free MongoDB Atlas cloud database:
 ### Step 4: Configure Network Access (IP Whitelist)
 1. Navigate to **Security** -> **Network Access** in the left sidebar.
 2. Click **"Add IP Address"**.
-3. Choose **"Allow Access from Anywhere"** (`0.0.0.0/0`) for development, or click **"Add Current IP Address"**.
+Restrict MongoDB Atlas Network Access to your trusted deployment or development IP addresses.
 4. Click **"Confirm"**. Wait 30 seconds until the status changes from *Pending* to *Active*.
 
 ### Step 5: Obtain your Connection String
@@ -303,7 +302,7 @@ Open your browser and navigate to **`http://localhost:5173`**.
 
 ### Authentication Routes (`/api/auth`)
 * `POST /api/auth/register` — Registers student, hashes password with bcrypt, initializes 10 placement topics, and issues JWT.
-* `POST /api/auth/login` — Authenticates credentials and returns JWT token + student profile.
+* `POST /api/auth/login` — Authenticates credentials and sets an HttpOnly session cookie and returns the student profile.
 
 ### Student Profile Routes (`/api/students`)
 * `GET /api/students/me` — Fetches current authenticated student details (excludes password hash).
@@ -380,7 +379,7 @@ sequenceDiagram
     Express->>Atlas: Insert 10 Default Placement Topics
     Express->>Express: Sign JWT Token with studentId & JWT_SECRET
     Express-->>React: Return { success: true, token, student }
-    React->>React: Store token in localStorage
+    React->>React: Store session in HttpOnly cookie
     React-->>Student: Redirect to /dashboard
 ```
 
@@ -401,7 +400,7 @@ sequenceDiagram
 ### 2. `MongoDB Atlas Connection Failed! querySrv ENOTFOUND` or `MongooseServerSelectionError`
 * **Cause 1:** Invalid cluster host address in connection string.
 * **Cause 2:** Network access has not been whitelisted in MongoDB Atlas.
-* **Fix:** Log into MongoDB Atlas, go to **Network Access**, and add `0.0.0.0/0` (Allow access from anywhere).
+Restrict MongoDB Atlas Network Access to your trusted deployment or development IP addresses.
 
 ### 3. `MongoServerError: bad auth : Authentication failed`
 * **Cause:** Incorrect database username or password in `MONGO_URI`.
@@ -415,3 +414,8 @@ sequenceDiagram
 
 ## 15. College Viva Voce Ready
 For comprehensive preparation for your external examiner viva voce, review **`VIVA_PREPARATION.md`** included in this repository. It contains 29 detailed questions and concise answers tailored specifically to this project's code and architecture.
+
+
+## Security configuration
+
+See [SECURITY_SETUP.md](SECURITY_SETUP.md) for required configuration and migration steps. Register a student account instead of using published demo credentials. The administrator is provisioned only using configured server-side environment variables.

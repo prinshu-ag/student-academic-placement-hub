@@ -29,10 +29,10 @@ const connectDB = async () => {
   } catch (error) {
     console.error('====================================================');
     console.error('MongoDB Atlas Connection Failed!');
-    console.error(`Error message: ${error.message}`);
+    console.error('Connection failed. Verify database configuration.');
     console.error('Common causes:');
     console.error(' 1. Invalid username or password in MONGO_URI.');
-    console.error(' 2. Network Access IP whitelist is not configured in MongoDB Atlas (allow 0.0.0.0/0 or current IP).');
+    console.error(' 2. Network Access IP whitelist is not configured in MongoDB Atlas (allow only trusted IP addresses).');
     console.error(' 3. Special characters in password were not URL-encoded.');
     console.error(' 4. Firewall or internet connection is blocking outgoing traffic to MongoDB Atlas.');
     console.error('====================================================');

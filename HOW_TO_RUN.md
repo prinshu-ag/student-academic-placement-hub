@@ -46,8 +46,8 @@ The project includes pre-configured accounts in MongoDB Atlas for quick viva dem
 
 | Role | Email | Password | Access Level |
 | :--- | :--- | :--- | :--- |
-| **👨‍🎓 Student** | `priyanshu.it@college.edu` | `StudentPassword123` | Student Dashboard, Academics CRUD, 10 Placement Topics, Profile |
-| **🛡️ TPO Admin** | `admin@college.edu` | `AdminPassword123` | College-wide Analytics, Student Directory, Attendance Defaulters, Placement Shortlist |
+| **👨‍🎓 Student** | `priyanshu.it@college.edu` | your registered password | Student Dashboard, Academics CRUD, 10 Placement Topics, Profile |
+| **🛡️ TPO Admin** | `admin@college.edu` | your configured administrator password | College-wide Analytics, Student Directory, Attendance Defaulters, Placement Shortlist |
 
 *(You can also click **"Register here"** to create a brand-new student account).*
 
@@ -56,7 +56,7 @@ The project includes pre-configured accounts in MongoDB Atlas for quick viva dem
 ## 📋 Step-by-Step Viva Demonstration Checklist
 
 ### 1. Demonstrate Student Portal
-1. Login with **Student Credentials** (`priyanshu.it@college.edu` / `StudentPassword123`).
+1. Login with **Student Credentials** (`priyanshu.it@college.edu` / your registered password).
 2. **Dashboard:** Show the live KPI cards (Total Subjects, Average Marks %, Average Attendance %, Placement Syllabus Progress).
 3. **Academic Records (`/academics`):**
    * Click **"+ Add New Subject"** and enter a subject (e.g. *Database Management Systems*, Code: *IT502*, Marks: *85/100*, Attendance: *90%*).
@@ -76,7 +76,7 @@ The project includes pre-configured accounts in MongoDB Atlas for quick viva dem
 
 ### 2. Demonstrate TPO / Faculty Admin Portal
 1. Click **Logout** at the bottom of the sidebar.
-2. Login with **Admin Credentials** (`admin@college.edu` / `AdminPassword123`).
+2. Login with **Admin Credentials** (`admin@college.edu` / your configured administrator password).
 3. **TPO Overview (`/admin/dashboard`):**
    * Show batch analytics (Total Students, Batch Average Marks %, Batch Attendance %, Syllabus Coverage).
    * Show the **Attendance Defaulters Card** (< 75% attendance).
@@ -128,5 +128,10 @@ VITE_API_URL=http://localhost:5000/api
 | Issue | Solution |
 | :--- | :--- |
 | **Port 5000 already in use** | A previous Node process is running. Open Task Manager and end Node.js tasks, or restart your terminal. |
-| **MongoDB Atlas connection failed** | Check your internet connection. Ensure Network Access in MongoDB Atlas has `0.0.0.0/0` (Allow from anywhere) active. |
+Restrict MongoDB Atlas Network Access to your trusted deployment or development IP addresses.
 | **Frontend displays network error** | Make sure Terminal 1 (backend) is running on port 5000 before making requests from the frontend. |
+
+
+## Security configuration
+
+See [SECURITY_SETUP.md](SECURITY_SETUP.md) for required configuration and migration steps. Register a student account instead of using published demo credentials. The administrator is provisioned only using configured server-side environment variables.
