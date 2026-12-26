@@ -1,9 +1,11 @@
 const express = require('express');
 const router = express.Router();
-const { registerStudent, loginStudent } = require('../controllers/authController');
-
-// Public authentication routes
-router.post('/register', registerStudent);
-router.post('/login', loginStudent);
-
+const { registerStudent, loginStudent, getSession, logoutStudent } = require('../controllers/authController');
+const authMiddleware = require('../middleware/authMiddleware');
+const { authThrottle } = require('../middleware/security');
+const throttle = authThrottle();
+router.post('/register', throttle, registerStudent);
+router.post('/login', throttle, loginStudent);
+router.get('/session', authMiddleware, getSession);
+router.post('/logout', logoutStudent);
 module.exports = router;

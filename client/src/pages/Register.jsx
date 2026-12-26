@@ -35,8 +35,8 @@ const Register = () => {
       return;
     }
 
-    if (formData.password.length < 6) {
-      setError('Password must be at least 6 characters long.');
+    if (formData.password.length < 12 || new TextEncoder().encode(formData.password).length > 72) {
+      setError('Password must have at least 12 characters and at most 72 UTF-8 bytes.');
       return;
     }
 
@@ -107,7 +107,7 @@ const Register = () => {
 
           <div className="form-group">
             <label className="form-label" htmlFor="password">
-              Password (min. 6 characters)
+              Password (min. 12 characters)
             </label>
             <input
               id="password"

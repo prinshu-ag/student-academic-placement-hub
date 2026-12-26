@@ -3,7 +3,7 @@ import { Navigate, Outlet } from 'react-router-dom';
 import { authService } from '../services/api';
 
 export const ProtectedRoute = () => {
-  const token = authService.getToken();
+  const token = authService.getStoredUser();
 
   if (!token) {
     return <Navigate to="/login" replace />;
@@ -13,7 +13,7 @@ export const ProtectedRoute = () => {
 };
 
 export const AdminRoute = () => {
-  const token = authService.getToken();
+  const token = authService.getStoredUser();
   const user = authService.getStoredUser();
 
   if (!token) {
@@ -28,7 +28,7 @@ export const AdminRoute = () => {
 };
 
 export const PublicRoute = () => {
-  const token = authService.getToken();
+  const token = authService.getStoredUser();
   const user = authService.getStoredUser();
 
   if (token) {

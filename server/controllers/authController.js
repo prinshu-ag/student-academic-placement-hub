@@ -2,34 +2,55 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const Student = require('../models/Student');
 const { Placement, DEFAULT_PLACEMENT_TOPICS } = require('../models/Placement');
+const { issueSession, clearSession } = require('../middleware/security');
 
 // Helper to generate JWT including role
 const generateToken = (studentId, role = 'student') => {
   return jwt.sign({ studentId, role }, process.env.JWT_SECRET, {
-    expiresIn: '7d',
+    expiresIn: '1h', algorithm: 'HS256',
   });
 };
 
-// Seed default Admin / TPO account if not already in MongoDB Atlas
+// Provision only an explicitly configured administrator. No built-in credentials.
 const seedAdminAccount = async () => {
-  try {
-    const adminEmail = 'admin@college.edu';
-    const existingAdmin = await Student.findOne({ email: adminEmail });
-    if (!existingAdmin) {
-      const hashedPassword = await bcrypt.hash('AdminPassword123', 10);
-      await Student.create({
-        name: 'Dr. R. K. Sharma (TPO Head)',
-        email: adminEmail,
-        password: hashedPassword,
-        branch: 'Placement & Academic Cell',
-        semester: 8,
-        role: 'admin',
-      });
-      console.log('Default College Admin account initialized: admin@college.edu / AdminPassword123');
-    }
-  } catch (err) {
-    console.error('Admin seeding notice:', err.message);
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD;
+  if (!email && !password) return;
+  if (!email || !password || password.length < 16 || Buffer.byteLength(password) > 72) {
+    throw new Error('Configure ADMIN_EMAIL and ADMIN_PASSWORD (16+ characters, at most 72 bytes).');
   }
+  const existing = await Student.findOne({ email });
+  if (existing && existing.role !== 'admin') {
+    throw new Error('Configured administrator email belongs to a student; choose another email.');
+  }
+  if (existing) {
+    if (!(await bcrypt.compare(password, existing.password))) {
+      existing.password = await bcrypt.hash(password, 12);
+      await existing.save();
+    }
+  } else {
+    await Student.create({
+      name: 'College Administrator', email, password: await bcrypt.hash(password, 12),
+      branch: 'Placement & Academic Cell', semester: 8, role: 'admin',
+    });
+  }
+};
+
+const publicStudent = (student) => ({
+  id: student._id, name: student.name, email: student.email, branch: student.branch,
+  semester: student.semester, role: student.role || 'student', createdAt: student.createdAt,
+});
+
+const getSession = async (req, res, next) => {
+  try {
+    const student = await Student.findById(req.studentId);
+    if (!student) return res.status(401).json({ success: false, message: 'Session expired.' });
+    res.json({ success: true, student: publicStudent(student) });
+  } catch (err) { next(err); }
+};
+const logoutStudent = (req, res) => {
+  clearSession(res);
+  res.json({ success: true });
 };
 
 // @desc    Register a new student & initialize placement topics
@@ -40,7 +61,7 @@ const registerStudent = async (req, res, next) => {
     const { name, email, password, branch, semester } = req.body;
 
     // 1. Validate required fields
-    if (!name || !email || !password || !branch || semester === undefined) {
+    if (typeof name !== 'string' || typeof email !== 'string' || typeof password !== 'string' || typeof branch !== 'string' || !name.trim() || !email.trim() || !branch.trim() || semester === undefined) {
       return res.status(400).json({
         success: false,
         message: 'Please provide all required fields: name, email, password, branch, semester.',
@@ -48,15 +69,19 @@ const registerStudent = async (req, res, next) => {
     }
 
     // 2. Validate password length
-    if (password.length < 6) {
+    if (password.length < 12 || Buffer.byteLength(password) > 72) {
       return res.status(400).json({
         success: false,
-        message: 'Password must be at least 6 characters long.',
+        message: 'Password must have at least 12 characters and at most 72 UTF-8 bytes.',
       });
     }
 
     // 3. Check for existing student
-    const existingStudent = await Student.findOne({ email: email.toLowerCase() });
+    const normalizedEmail = email.toLowerCase().trim();
+    if (normalizedEmail === process.env.ADMIN_EMAIL?.trim().toLowerCase()) {
+      return res.status(400).json({ success: false, message: 'This email cannot be registered.' });
+    }
+    const existingStudent = await Student.findOne({ email: normalizedEmail });
     if (existingStudent) {
       return res.status(400).json({
         success: false,
@@ -65,7 +90,7 @@ const registerStudent = async (req, res, next) => {
     }
 
     // 4. Hash password with bcrypt
-    const saltRounds = 10;
+    const saltRounds = 12;
     const hashedPassword = await bcrypt.hash(password, saltRounds);
 
     // 5. Create student in MongoDB Atlas
@@ -95,13 +120,12 @@ const registerStudent = async (req, res, next) => {
     }
 
     // 7. Generate JWT token
-    const token = generateToken(student._id, student.role);
+    issueSession(res, generateToken(student._id, student.role));
 
     // 8. Return response without password hash
     return res.status(201).json({
       success: true,
       message: 'Student registered successfully!',
-      token,
       student: {
         id: student._id,
         name: student.name,
@@ -125,7 +149,7 @@ const loginStudent = async (req, res, next) => {
     const { email, password } = req.body;
 
     // 1. Validate inputs
-    if (!email || !password) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password || Buffer.byteLength(password) > 72) {
       return res.status(400).json({
         success: false,
         message: 'Please provide both email and password.',
@@ -134,7 +158,7 @@ const loginStudent = async (req, res, next) => {
 
     // 2. Find student by email
     const student = await Student.findOne({ email: email.toLowerCase().trim() });
-    if (!student) {
+    if (!student || (student.role === 'admin' && (!process.env.ADMIN_PASSWORD || student.email !== process.env.ADMIN_EMAIL?.trim().toLowerCase()))) {
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password.',
@@ -151,13 +175,12 @@ const loginStudent = async (req, res, next) => {
     }
 
     // 4. Generate JWT token with role
-    const token = generateToken(student._id, student.role || 'student');
+    issueSession(res, generateToken(student._id, student.role || 'student'));
 
     // 5. Return student details and token
     return res.status(200).json({
       success: true,
       message: 'Login successful!',
-      token,
       student: {
         id: student._id,
         name: student.name,
@@ -177,4 +200,6 @@ module.exports = {
   registerStudent,
   loginStudent,
   seedAdminAccount,
+  getSession,
+  logoutStudent,
 };

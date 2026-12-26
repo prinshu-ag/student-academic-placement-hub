@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './components/Layout';
 import { ProtectedRoute, PublicRoute, AdminRoute } from './components/ProtectedRoute';
@@ -15,7 +15,7 @@ import AdminPlacementReady from './pages/AdminPlacementReady';
 
 // Dynamic root redirect based on stored role
 const RootRedirect = () => {
-  const token = authService.getToken();
+  const token = authService.getStoredUser();
   const user = authService.getStoredUser();
 
   if (!token) {
@@ -30,6 +30,9 @@ const RootRedirect = () => {
 };
 
 function App() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => { authService.restoreSession().finally(() => setReady(true)); }, []);
+  if (!ready) return <p role="status">Checking session…</p>;
   return (
     <Routes>
       {/* Root path dynamic redirect */}

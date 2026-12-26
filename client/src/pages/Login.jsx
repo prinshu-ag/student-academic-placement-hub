@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BookOpenCheck, AlertCircle, LogIn, ShieldCheck, UserCheck } from 'lucide-react';
+import { BookOpenCheck, AlertCircle, LogIn } from 'lucide-react';
 import { authService } from '../services/api';
 
 const Login = () => {
@@ -45,12 +45,6 @@ const Login = () => {
     } finally {
       setLoading(false);
     }
-  };
-
-  // Helper to fill demo credentials quickly during viva
-  const fillCredentials = (email, password) => {
-    setFormData({ email, password });
-    setError('');
   };
 
   return (
@@ -123,52 +117,6 @@ const Login = () => {
             )}
           </button>
         </form>
-
-        {/* Quick Viva Demo Credentials Box */}
-        <div
-          style={{
-            marginTop: '24px',
-            padding: '14px',
-            background: '#f8fafc',
-            borderRadius: '10px',
-            border: '1px dashed #cbd5e1',
-          }}
-        >
-          <div
-            style={{
-              fontSize: '0.78rem',
-              fontWeight: 700,
-              textTransform: 'uppercase',
-              color: '#64748b',
-              marginBottom: '8px',
-              letterSpacing: '0.04em',
-            }}
-          >
-            ⚡ Quick Viva Demo Logins:
-          </div>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              onClick={() => fillCredentials('priyanshu.it@college.edu', 'StudentPassword123')}
-              className="btn btn-secondary btn-sm"
-              style={{ fontSize: '0.8rem', flex: 1, padding: '6px 10px' }}
-              title="Click to auto-fill Student credentials"
-            >
-              <UserCheck size={14} color="#1d4ed8" />
-              <span>Fill Student</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => fillCredentials('admin@college.edu', 'AdminPassword123')}
-              className="btn btn-secondary btn-sm"
-              style={{ fontSize: '0.8rem', flex: 1, padding: '6px 10px' }}
-              title="Click to auto-fill TPO Admin credentials"
-            >
-              <ShieldCheck size={14} color="#7c3aed" />
-              <span>Fill Admin (TPO)</span>
-            </button>
-          </div>
-        </div>
 
         <div className="auth-footer">
           Don't have an account yet? <Link to="/register">Register here</Link>

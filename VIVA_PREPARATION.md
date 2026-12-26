@@ -111,7 +111,7 @@ bcrypt (`bcryptjs`) is an adaptive cryptographic password-hashing library. It ha
 
 ### 17. What is JWT authentication?
 JSON Web Token (JWT) is a compact, URL-safe standard (RFC 7519) for transmitting claims securely between parties.
-* When a student logs in successfully, the backend creates a signed token containing the payload `{ studentId: student._id }` using a secret key (`JWT_SECRET`) and an expiration time (e.g., 7 days).
+* When a student logs in successfully, the backend creates a signed token containing the payload `{ studentId: student._id }` using a secret key (`JWT_SECRET`) and an expiration time (e.g., one hour).
 * The client stores this token and sends it in the HTTP header: `Authorization: Bearer <token>`.
 * The server verifies the token signature on each protected request without needing server-side session memory (stateless authentication).
 
@@ -142,7 +142,7 @@ The React frontend uses the modern JavaScript `fetch()` API through a centralize
 2. The backend queries MongoDB Atlas for a student matching the normalized email.
 3. `bcrypt.compare(password, student.password)` compares the entered plain-text password with the stored hash.
 4. If verified, an encrypted JWT signed with `JWT_SECRET` is returned to the client.
-5. The client stores the token in `localStorage` and redirects to the dashboard.
+5. The client receives an HttpOnly session cookie and redirects to the dashboard.
 
 ---
 
@@ -202,8 +202,13 @@ The application features a dedicated **Training & Placement Officer (TPO) Admin 
 ---
 
 ### 29. What are the limitations and future improvements?
-* **Current Limitations:** Email addresses are fixed post-registration for identity immutability. Tokens are stored in browser `localStorage` (standard for college lab prototypes; production uses HTTP-only secure cookies).
+* **Current Limitations:** Email addresses are fixed post-registration for identity immutability. JWTs are stored in HttpOnly cookies with Secure enabled in production.
 * **Future Improvements:**
   1. **Resume & Certificate Uploader:** Allow students to upload PDF resumes and course completion certificates using Cloudinary or AWS S3.
   2. **Automated CGPA Calculator:** Convert subject percentage marks into university grade points (10-point scale) automatically.
   3. **Mock Assessment & Quiz Module:** Integrate MCQs for each placement topic to evaluate topic readiness automatically before campus interviews.
+
+
+## Security configuration
+
+See [SECURITY_SETUP.md](SECURITY_SETUP.md) for required configuration and migration steps. Register a student account instead of using published demo credentials. The administrator is provisioned only using configured server-side environment variables.

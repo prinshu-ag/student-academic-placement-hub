@@ -1,91 +1,46 @@
 // Base API URL from Vite environment variable (defaults to localhost:5000/api)
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
-// Token and User persistence keys
-const TOKEN_KEY = 'student_hub_jwt';
-const USER_KEY = 'student_hub_user';
-
-// Core request wrapper handling authorization header, JSON body, and errors
+// Only a non-authoritative profile cache is kept in memory; session JWT is HttpOnly.
+let currentUser = null;
+localStorage.removeItem('student_hub_jwt');
+localStorage.removeItem('student_hub_user');
 const request = async (endpoint, options = {}) => {
-  const token = localStorage.getItem(TOKEN_KEY);
-
-  const headers = {
-    'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...options.headers,
-  };
-
-  const config = {
-    ...options,
-    headers,
-  };
-
-  try {
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, config);
-    const data = await response.json();
-
-    if (!response.ok) {
-      // If token expired or invalid, clear local auth
-      if (response.status === 401 && !endpoint.includes('/auth/login')) {
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem(USER_KEY);
-      }
-      throw new Error(data.message || `Request failed with status ${response.status}`);
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    ...options, credentials: 'include',
+    headers: { 'Content-Type': 'application/json', ...options.headers },
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    if (response.status === 401 && !['/auth/login', '/auth/session'].includes(endpoint)) {
+      currentUser = null;
+      window.location.replace('/login');
     }
-
-    return data;
-  } catch (error) {
-    throw error;
+    throw new Error(data.message || `Request failed with status ${response.status}`);
   }
+  return data;
 };
-
-// -------------------------------------------------------------
-// Authentication Services
-// -------------------------------------------------------------
 export const authService = {
   login: async (credentials) => {
-    const res = await request('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify(credentials),
-    });
-    if (res.token && res.student) {
-      localStorage.setItem(TOKEN_KEY, res.token);
-      localStorage.setItem(USER_KEY, JSON.stringify(res.student));
-    }
+    const res = await request('/auth/login', { method: 'POST', body: JSON.stringify(credentials) });
+    currentUser = res.student;
     return res;
   },
-
   register: async (studentData) => {
-    const res = await request('/auth/register', {
-      method: 'POST',
-      body: JSON.stringify(studentData),
-    });
-    if (res.token && res.student) {
-      localStorage.setItem(TOKEN_KEY, res.token);
-      localStorage.setItem(USER_KEY, JSON.stringify(res.student));
-    }
+    const res = await request('/auth/register', { method: 'POST', body: JSON.stringify(studentData) });
+    currentUser = res.student;
     return res;
   },
-
-  logout: () => {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
+  restoreSession: async () => {
+    try { currentUser = (await request('/auth/session')).student; }
+    catch { currentUser = null; }
   },
-
-  getToken: () => localStorage.getItem(TOKEN_KEY),
-
-  getStoredUser: () => {
-    try {
-      const user = localStorage.getItem(USER_KEY);
-      return user ? JSON.parse(user) : null;
-    } catch {
-      return null;
-    }
+  logout: async () => {
+    await request('/auth/logout', { method: 'POST' });
+    currentUser = null;
   },
-
-  setStoredUser: (user) => {
-    localStorage.setItem(USER_KEY, JSON.stringify(user));
-  },
+  getStoredUser: () => currentUser,
+  setStoredUser: (user) => { currentUser = user; },
 };
 
 // -------------------------------------------------------------

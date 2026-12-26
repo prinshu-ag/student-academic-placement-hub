@@ -18,9 +18,9 @@ const Sidebar = ({ isOpen, onClose }) => {
   const user = authService.getStoredUser() || {};
   const isAdmin = user.role === 'admin';
 
-  const handleLogout = () => {
-    authService.logout();
-    navigate('/login');
+  const handleLogout = async () => {
+    try { await authService.logout(); navigate('/login'); }
+    catch { alert('Logout failed. Please try again.'); }
   };
 
   const studentLinks = [

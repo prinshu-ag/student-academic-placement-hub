@@ -166,7 +166,7 @@ Student Academic & Placement Hub/
   * Returns: `{ success: true, token, student: { id, name, email, branch, semester, role } }`
 * `POST /api/auth/login`
   * Body: `{ email, password }`
-  * Queries user by email, executes `bcrypt.compare`, signs JWT token `{ studentId, role }` with 7-day expiry.
+  * Queries user by email, executes `bcrypt.compare`, signs JWT token `{ studentId, role }` with one-hour expiry.
   * Returns: `{ success: true, token, student }`
 
 ### Student Profile Module (`/api/students`) — Protected
@@ -214,7 +214,7 @@ $$\text{Placement Readiness \%} = \text{round}\left(\frac{\text{Completed Topics
 
 1. **Stateless JWT Authentication:**
    * Tokens are signed using `process.env.JWT_SECRET` with HMAC SHA-256.
-   * Format: `Authorization: Bearer <jwt_token>`.
+   * Format: `HttpOnly session cookie`.
    * Verified by Express middleware which extracts `req.studentId` and `req.userRole`.
 2. **One-Way Password Encryption:**
    * Implemented with `bcryptjs` using 10 computational salt rounds (`$2a$10$...`). Plain-text passwords are never persisted.
@@ -239,8 +239,13 @@ $$\text{Placement Readiness \%} = \text{round}\left(\frac{\text{Completed Topics
 * **Backend Dev URL:** `http://localhost:5000`
 * **Frontend Dev URL:** `http://localhost:5173`
 * **Pre-Seeded Demo Accounts:**
-  * **Student Portal:** `priyanshu.it@college.edu` / `StudentPassword123`
-  * **TPO Admin Portal:** `admin@college.edu` / `AdminPassword123`
+  * **Student Portal:** `priyanshu.it@college.edu` / your registered password
+  * **TPO Admin Portal:** `admin@college.edu` / your configured administrator password
 * **Automated Unit & Schema Tests:**
   * Executable via `npm test` in `server/`.
   * **17/17 Tests Verified & Passing** covering bcrypt hashing, JWT issuance/rejection, placement topic lists, Mongoose validators, and schema constraints.
+
+
+## Security configuration
+
+See [SECURITY_SETUP.md](SECURITY_SETUP.md) for required configuration and migration steps. Register a student account instead of using published demo credentials. The administrator is provisioned only using configured server-side environment variables.
